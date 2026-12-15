@@ -48,7 +48,12 @@ header a,[data-theme=dark] header a{color:inherit;text-decoration:none}
 .src{text-align:center;font-size:11px;color:var(--faint);margin:6px 0}
 .maker{padding:20px 16px}
 .maker label{display:block;font-size:14px;margin:14px 0 6px;color:var(--label)}
-.maker>label:first-child{margin-top:0}
+.maker .check{display:flex;align-items:center;gap:8px;margin:16px 0 0;font-size:15px;color:var(--fg);cursor:pointer}
+.maker input[type=checkbox]{width:20px;height:20px;padding:0;margin:0;accent-color:var(--accent)}
+.maker .gh{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:24px;font-size:13px;color:var(--sub);text-decoration:none}
+.tile.bad{color:#E5484D}
+[data-theme=dark] .tile.bad{color:#FF6B6B}
+.card:first-child{margin-top:0}
 .card{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px}
 .card h2{font-size:17px}
 .card .desc{margin-top:4px;font-size:13px;line-height:1.5;color:var(--sub)}
@@ -79,8 +84,16 @@ header a,[data-theme=dark] header a{color:inherit;text-decoration:none}
   </div>
 
   <div id="maker" class="maker hidden">
-    <label for="md">날짜</label>
-    <div class="datebox"><input id="md" type="date"><span id="mdv" aria-hidden="true"></span></div>
+    <section class="card">
+      <h2>⚙️ 문제 설정</h2>
+      <p class="desc">직접 출제와 랜덤 출제에 함께 쓰여요.</p>
+      <label for="md">날짜</label>
+      <div class="datebox"><input id="md" type="date"><span id="mdv" aria-hidden="true"></span></div>
+      <label for="mt">시도 횟수</label>
+      <select id="mt"></select>
+      <label class="check"><input type="checkbox" id="mh"> 글자 확인 표시</label>
+      <p class="desc">자모를 다 채웠을 때 사전에 없는 단어면 빨간색으로 보여 줘요.</p>
+    </section>
 
     <section class="card">
       <h2>✏️ 직접 출제</h2>
@@ -98,6 +111,10 @@ header a,[data-theme=dark] header a{color:inherit;text-decoration:none}
       <button class="btn" id="rnd">랜덤 문제 만들기</button>
     </section>
     <div class="out hidden" id="out"></div>
+    <a class="gh" href="https://github.com/choius323/kooordle" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub에서 소스 보기
+    </a>
   </div>
 
   <div class="kb hidden" id="kb"></div>
@@ -137,25 +154,33 @@ const E0 = Date.UTC(2025, 0, 1), S = 11172;
 const dayOf = str => { const [y, m, d] = str.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - E0) / 864e5); };
 const dateOf = n => { const t = new Date(E0 + n * 864e5); return `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`; };
 
-function encode(word, dateStr) {
+// 코드 구조: [자모 수 1자][날짜 2자][옵션 1자][글자마다 3자][검증 1자]
+// 옵션 = (시도 횟수 - 3) + (글자 확인 표시 ? 8 : 0)
+// 옵션 칸이 없는 예전 코드도 읽음 (시도 5번, 글자 확인 끔). 길이를 3으로 나눈 나머지로 구분됨
+function encode(word, dateStr, tries = 5, hint = false) {
   const j = toJamo(word), day = dayOf(dateStr);
   if (!j || j.length > 61 || !(day >= 0 && day <= 3843)) return null;
-  let sum = j.length + day, body = '';
+  if (!(tries >= 3 && tries <= 10)) return null;
+  const opt = tries - 3 + (hint ? 8 : 0);
+  let sum = j.length + day + opt, body = '';
   [...word].forEach((ch, i) => {
     const c = ch.charCodeAt(0) - 0xAC00;
     sum += c;
     body += en((c + 1237 * (i + 1) + 97 * day) % S, 3);
   });
-  return en(j.length, 1) + en(day, 2) + body + en(sum % 62, 1);
+  return en(j.length, 1) + en(day, 2) + en(opt, 1) + body + en(sum % 62, 1);
 }
 
 function decode(q) {
-  if (!q || q.length < 7 || (q.length - 4) % 3) return null;
-  const len = de(q[0]), day = de(q.slice(1, 3));
-  if (isNaN(len) || isNaN(day)) return null;
-  let w = '', sum = len + day;
-  for (let i = 0; i < (q.length - 4) / 3; i++) {
-    const v = de(q.substr(3 + i * 3, 3));
+  if (!q || q.length < 7) return null;
+  const extra = (q.length - 4) % 3 === 0 ? 0 : (q.length - 5) % 3 === 0 ? 1 : -1;
+  if (extra < 0) return null;
+  const len = de(q[0]), day = de(q.slice(1, 3)), opt = extra ? de(q[3]) : 0;
+  if (isNaN(len) || isNaN(day) || isNaN(opt) || opt > 15) return null;
+  const tries = extra ? (opt & 7) + 3 : 5, hint = extra ? opt >= 8 : false;
+  let w = '', sum = len + day + opt;
+  for (let i = 0; i < (q.length - 4 - extra) / 3; i++) {
+    const v = de(q.substr(3 + extra + i * 3, 3));
     if (isNaN(v) || v >= S) return null;
     const c = (((v - 1237 * (i + 1) - 97 * day) % S) + S) % S;
     sum += c;
@@ -164,7 +189,26 @@ function decode(q) {
   if (de(q.slice(-1)) !== sum % 62) return null;
   const j = toJamo(w);
   if (!j || j.length !== len) return null;
-  return { word: w, jamo: j, day };
+  return { word: w, jamo: j, day, tries, hint };
+}
+
+// ===== 글자 확인 표시 (사전을 못 불러왔을 때 대신 쓰는 기준): 자모 줄을 한글 글자들로 나눌 수 있는지 =====
+// 모든 한글 음절(11,172개)의 나눈 자모열을 모아 두고, 앞에서부터 이어 붙일 수 있는지 확인함.
+// 음절 하나는 자모 2~7개 (초성 최대 2 + 중성 최대 3 + 종성 최대 2)
+let SYLS = null;
+function canCompose(js) {
+  if (!SYLS) {
+    SYLS = new Set();
+    for (let c = 0; c < S; c++) SYLS.add(toJamo(String.fromCharCode(0xAC00 + c)).join(''));
+  }
+  const s = js.join(''), n = s.length, ok = Array(n + 1).fill(false);
+  ok[n] = true;
+  for (let i = n - 1; i >= 0; i--) {
+    for (let l = 2; l <= 7 && i + l <= n; l++) {
+      if (ok[i + l] && SYLS.has(s.slice(i, i + l))) { ok[i] = true; break; }
+    }
+  }
+  return ok[0];
 }
 
 // ===== 공통 유틸 =====
@@ -211,7 +255,8 @@ const QW = {
   a:'ㅁ', s:'ㄴ', d:'ㅇ', f:'ㄹ', g:'ㅎ', h:'ㅗ', j:'ㅓ', k:'ㅏ', l:'ㅣ',
   z:'ㅋ', x:'ㅌ', c:'ㅊ', v:'ㅍ', b:'ㅠ', n:'ㅜ', m:'ㅡ'
 };
-const MAX = 5, RANK = { x: 1, y: 2, g: 3 };
+const RANK = { x: 1, y: 2, g: 3 };
+let MAX = 5; // 시도 횟수. 문제 코드에서 읽음
 let P = null, N = 0, rows = [], cur = [], done = false, win = false;
 let tiles = [], keyEl = {}, keyState = {};
 let DICT = null, DICT_OFF = false;
@@ -229,8 +274,9 @@ function loadDict() {
         if (j && j.length === N) s.add(j.join(''));
       });
       DICT = s;
+      render(); // 사전이 늦게 와도 이미 채운 줄의 글자 확인 표시를 바로 반영
     })
-    .catch(() => { DICT_OFF = true; toast('사전 없이 진행해요'); });
+    .catch(() => { DICT_OFF = true; toast('사전 없이 진행해요'); render(); });
 }
 
 // ===== 출제 화면 =====
@@ -249,6 +295,7 @@ function showMaker() {
   // 글자를 숨겼으니 칸 아무 곳이나 누르면 달력이 열리게 함 (모바일은 원래 열림)
   $('md').onclick = () => { try { $('md').showPicker(); } catch (e) {} };
   showDate();
+  for (let n = 3; n <= 10; n++) $('mt').add(new Option(`${n}번`, n, n === 5, n === 5));
   // 결과: true(사전에 있음) / false(사전에 없음) / null(사전을 못 읽음 → 제한 없이 허용)
   const cache = {};
   const inDict = w => {
@@ -261,12 +308,14 @@ function showMaker() {
   };
   // 링크를 만들어 보여 줌. hide가 참이면 랜덤 문제라 단어를 숨김
   const makeLink = (w, hide) => {
-    const code = encode(w, $('md').value);
+    const tries = Number($('mt').value), hint = $('mh').checked;
+    const code = encode(w, $('md').value, tries, hint);
     if (!code) { toast('단어나 날짜를 확인해 주세요'); return false; }
     const link = location.origin + location.pathname + '?q=' + code;
     const o = $('out');
     o.classList.remove('hidden');
-    o.innerHTML = `${hide ? '🎲 랜덤 출제' : '✏️ 직접 출제'} · 자모 ${toJamo(w).length}개 · 코드 <b>${code}</b><br><a href="${link}">${link}</a>` +
+    o.innerHTML = `${hide ? '🎲 랜덤 출제' : '✏️ 직접 출제'} · 자모 ${toJamo(w).length}개 · 시도 ${tries}번` +
+      `${hint ? ' · 글자 확인' : ''} · 코드 <b>${code}</b><br><a href="${link}">${link}</a>` +
       `<button class="btn" style="width:100%;margin:10px 0 0" id="cp">링크 복사</button>`;
     $('cp').onclick = () => copy(link, '링크를 복사했어요');
     return true;
@@ -377,11 +426,15 @@ function setEl(el, text, cls) {
 }
 
 function render() {
+  // 글자 확인 표시: 다 채웠는데 사전에 없는 단어면 빨간 글자.
+  // 사전을 못 불러왔으면 한글 글자로 만들 수 없는 조합만 빨간색. 사전을 불러오는 중에는 표시 안 함
+  const full = P.hint && cur.length === N;
+  const bad = full && (DICT ? !DICT.has(cur.join('')) : DICT_OFF && !canCompose(cur)) ? ' bad' : '';
   for (let r = 0; r < MAX; r++) {
     for (let c = 0; c < N; c++) {
       const t = tiles[r][c];
       if (r < rows.length) setEl(t, rows[r].g[c], 'tile ' + rows[r].res[c]);
-      else if (r === rows.length && !done) setEl(t, cur[c] || '', 'tile' + (cur[c] ? ' f' : ''));
+      else if (r === rows.length && !done) setEl(t, cur[c] || '', 'tile' + (cur[c] ? ' f' + bad : ''));
       else setEl(t, '', 'tile');
     }
   }
@@ -402,14 +455,16 @@ function render() {
 function startGame() {
   $('back').classList.remove('hidden');
   N = P.jamo.length;
+  MAX = P.tries;
   loadDict();
   $('game').classList.remove('hidden');
   $('kb').classList.remove('hidden');
-  $('date').textContent = dateOf(P.day);
+  $('date').textContent = dateOf(P.day) + (P.hint ? ' · 글자 확인 켜짐' : '');
 
-  // 보드 만들기
+  // 보드 만들기. 시도 횟수가 많으면 칸을 줄여 키보드까지 한 화면에 들어가게 함
   const board = $('board');
-  board.style.maxWidth = Math.min(N * 54 + 32, 420) + 'px';
+  const cell = MAX > 6 ? Math.max(30, Math.floor(330 / MAX) - 6) : 48;
+  board.style.maxWidth = Math.min(N * (cell + 6) + 26, 420) + 'px';
   for (let r = 0; r < MAX; r++) {
     const row = document.createElement('div');
     row.className = 'row';
