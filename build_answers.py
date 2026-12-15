@@ -6,7 +6,7 @@ from build import to_jamo, as_list
 POS = '명사'                         # 남길 품사
 UNIT = '단어'                        # 구, 관용구, 속담, 문법‧표현은 제외
 LEVELS = ('초급', '중급', '고급')     # '없음'은 고유명사·비표준 표기가 많아 제외
-SYL = (2, 6)                         # 글자 수 범위
+SYL = (1, 6)                         # 글자 수 범위
 JAMO = (4, 15)                       # 자모 수 범위
 DICT_DIR = 'dict'                    # 우리말샘 사전 (여기 있는 단어만 정답으로 씀)
 OUT_DIR = 'answers'

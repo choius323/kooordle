@@ -17,7 +17,7 @@ sp = lambda j: SPLIT.get(j, j)
 POS = '명사'                           # 남길 품사
 UNIT = '어휘'                          # 구, 관용구, 속담은 제외
 EXCLUDE_TYPE = ('방언', '북한어', '옛말')  # 이 말이 들어간 구분은 제외
-SYL = (2, 6)                           # 글자 수 범위
+SYL = (1, 6)                           # 글자 수 범위
 JAMO = (4, 15)                         # 자모 수 범위
 
 def to_jamo(w):
