@@ -68,7 +68,14 @@
 kooordle/
 ├─ index.html        게임 화면 + 출제 화면의 구조(HTML). 다크 모드 깜빡임 방지 코드도 여기에 둠
 ├─ style.css         디자인(CSS)
-├─ app.js            게임과 출제 동작(JS)
+├─ js/               게임과 출제 동작(JS). index.html에 적힌 순서대로 읽힘
+│  ├─ jamo.js        한글 자모 나누기, 한글 글자 조립 확인
+│  ├─ code.js        문제 코드 만들기·풀기, 날짜 계산
+│  ├─ ui.js          공통 도구: 다크 모드, 알림, 복사
+│  ├─ game.js        게임 상태, 사전 불러오기, 채점, 입력 처리
+│  ├─ board.js       보드·키보드 그리기, 게임 시작, 결과 공유
+│  ├─ maker.js       출제 화면: 직접 출제, 랜덤 출제
+│  └─ main.js        시작점: 문제 코드가 있으면 게임, 없으면 출제 화면
 ├─ build.py          사전 txt를 만드는 파이썬 스크립트
 ├─ build_answers.py  랜덤 출제용 정답 목록을 만드는 파이썬 스크립트
 ├─ README.md
@@ -139,7 +146,7 @@ kooordle/
 ## 4. GitHub Pages에 올리기
 
 1. GitHub에서 **New repository**로 저장소를 만듭니다. 공개 범위는 **Public**입니다. 무료 계정은 Public이어야 Pages를 쓸 수 있습니다.
-2. **Add file → Upload files**로 `index.html`, `style.css`, `app.js`, `build.py`, `build_answers.py`, `README.md`, `dict` 폴더, `answers` 폴더를 올리고 **Commit changes**를 누릅니다.
+2. **Add file → Upload files**로 `index.html`, `style.css`, `js` 폴더, `build.py`, `build_answers.py`, `README.md`, `dict` 폴더, `answers` 폴더를 올리고 **Commit changes**를 누릅니다.
 3. **Settings → Pages**에서 Source는 `Deploy from a branch`, Branch는 `main`, 폴더는 `/ (root)`로 고르고 **Save**를 누릅니다.
 4. 1~2분 뒤 `https://아이디.github.io/저장소이름/` 주소가 열립니다.
 
